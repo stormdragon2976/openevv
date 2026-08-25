@@ -18,15 +18,16 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include "delta.h"
+#include "eci_enginewrap.h"
 #include "evv_abi.h"
 
-typedef struct EngineWrapper {
+struct EngineWrapper {
     const void *vt;       /* +0x00 */
     int32_t     refs;     /* +0x04 */
     delta_state *machine; /* +0x08, what delta_new made */
     int32_t     stopped;  /* +0x0c */
     int32_t     aborting; /* +0x10 */
-} EngineWrapper;
+};
 
 /* How much room one takes here, for whoever makes one. IBM's is 0x14 bytes
    because the vtable pointer and the machine pointer were four apiece. */
@@ -43,6 +44,7 @@ extern const void *vtbl_unknown[3];
 extern void  cpp_delete(void *p) MANGLED("??3@YAXPAX@Z");
 extern void *delta_new(void);
 extern void  delta_delete(delta_state *d);
+extern void  klatt_set_sample_rate(delta_state *d, int32_t rate);
 
 typedef STDCALL uint32_t (*AddRefFn)(void *self);
 
@@ -117,6 +119,11 @@ extern STDCALL const char *es_engsynDictLookup(void *set, int32_t volume,
                                                const char *word);
 
 extern const void *vtbl_enginewrapper[];
+
+void ew_set_sample_rate(EngineWrapper *e, int32_t rate)
+{
+    klatt_set_sample_rate(e->machine, rate);
+}
 
 /* Whether to say anything at all. An abort turns every answer into
    nought, which is how a caller unwinding is kept from seeing the

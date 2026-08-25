@@ -128,8 +128,23 @@ void output_speech(klatt_state *k, int32_t n)
     s.samples = k->out;
 
     if (k->volume != 100) {
-        for (i = 0; i < n; i++)
-            k->out[i] = mul32(k->out[i], k->volume) / 100;
+        for (i = 0; i < n; i++) {
+            int32_t sample = mul32(k->out[i], k->volume) / 100;
+            int32_t magnitude;
+
+            /* The 22.05 kHz path restores the level lost by distributing a
+               frame over twice as many samples. Keep an extreme excursion
+               from wrapping through the later int16_t PCM conversion. */
+            if (sample > INT16_MAX)
+                sample = INT16_MAX;
+            else if (sample < INT16_MIN)
+                sample = INT16_MIN;
+            k->out[i] = sample;
+
+            magnitude = sample < 0 ? (int32_t)(-(uint32_t)sample) : sample;
+            if (magnitude > k->max)
+                k->max = magnitude;
+        }
     }
 
     if (k->cp.callback_mode != 2)
@@ -260,9 +275,7 @@ int errorKlattIgnore(void)
 }
 
 /* The parameter block arrives by value and goes into the state wholesale, then
-   a handful of fields are copied out of it into working positions. Anything
-   other than 8000 or 11025 leaves the excitation and cosine table pointers
-   exactly as they were, which for a fresh handle means null. */
+   a handful of fields are copied out of it into working positions. */
 void KlattSetConstParms(void *handle, KlattConstParms parms)
 {
     klatt_state *k = handle;
@@ -278,7 +291,10 @@ void KlattSetConstParms(void *handle, KlattConstParms parms)
     k->unknown_19dc = k->cp.unknown_10;
     k->unknown_19e0 = k->unknown_19dc;
 
-    if (k->cp.sample_rate == 11025) {
+    if (k->cp.sample_rate == 22050) {
+        k->ex_table = klatt_EX22;
+        k->co_table = klatt_CO22;
+    } else if (k->cp.sample_rate == 11025) {
         k->ex_table = klatt_EX11;
         k->co_table = klatt_CO11;
     } else if (k->cp.sample_rate == 8000) {

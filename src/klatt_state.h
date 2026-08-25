@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "klatt_fx.h"
+#include "klatt_native_tables.h"
 #include "klatt_tables.h"
 
 /* The synthesizer's whole working state: one calloc of 0x1d24 bytes, handed
@@ -32,8 +33,8 @@ typedef int  (*klatt_samples_fn)(void *user, KlattSamplesStruct *s);
    sets it with a rep movsl rather than field by field. */
 typedef struct {
     int32_t          unknown_00;
-    int32_t          sample_rate;      /* 8000 and 11025 are the only two the
-                                          original recognises by name */
+    int32_t          sample_rate;      /* 8000 and 11025 are the original
+                                          rates; OpenEVV also has 22050 */
     int32_t          unknown_08;
     int32_t          n_formants;       /* KlattSynth loops formants 5..n+4 */
     int16_t          unknown_10;
@@ -55,8 +56,8 @@ typedef struct {
 struct klatt_state {
     const char      *version;             /* 0x0000, doubles as the handle check */
     void            *user;                /* 0x0004 */
-    const int16_t   *ex_table;            /* 0x0008, EX8 or EX11 */
-    const int16_t   *co_table;            /* 0x000c, CO8 or CO11 */
+    const int16_t   *ex_table;            /* 0x0008, EX8, EX11 or EX22 */
+    const int16_t   *co_table;            /* 0x000c, CO8, CO11 or CO22 */
     int32_t          unknown_0010;        /* 0x0010 */
     int32_t          const_parms_set;     /* 0x0014, KlattOpen refuses until 1 */
     uint8_t          pad_0018[64];
@@ -144,7 +145,7 @@ struct klatt_state {
     int32_t          voiced_flags[200];   /* 0x19f8 */
     int32_t          unknown_1d18;        /* 0x1d18 */
     int32_t          output_samples;      /* 0x1d1c */
-    int32_t          rate_code;           /* 0x1d20, 0 at 8k, 1 at 11k, else 2 */
+    int32_t          rate_code;           /* 0x1d20, 0 at 8k, 1 at 11k, 2 at 22k */
 };
 
 uint32_t noise(klatt_state *k, uint32_t seed);

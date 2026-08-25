@@ -71,6 +71,8 @@ struct DeltaLang {
     int32_t      marked;          /* +0x48 */
     int32_t      queued;          /* +0x4c */
     int32_t      rate;            /* +0x50 */
+    int32_t      requested_rate;  /* OpenEVV's native rate, outside the
+                                     original language-record layout */
 };
 
 #endif

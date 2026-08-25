@@ -22,7 +22,8 @@
 #include "evv_abi.h"
 
 enum { FRAME_SAMPLES = 2048, MAX_LANGUAGES = 32, VOICES_PER_LANGUAGE = 8 };
-enum { PARAM_TEXT_MODE = 2 };
+enum { PARAM_TEXT_MODE = 2, PARAM_SAMPLE_RATE = 5 };
+enum { SAMPLE_RATE_CODE = 2, SAMPLE_RATE_HZ = 22050 };
 enum { TEXT_MODE_DEFAULT = 0, TEXT_MODE_ALPHA_SPELL = 1,
        TEXT_MODE_ALL_SPELL = 2 };
 enum { VOICE_GENDER, VOICE_HEAD_SIZE, VOICE_PITCH, VOICE_FLUCTUATION,
@@ -266,7 +267,7 @@ static enum ECICallbackReturn STDCALL on_message(OldInst *h,
         AudioTrack track = {
             .bits = 16,
             .num_channels = 1,
-            .sample_rate = 11025,
+            .sample_rate = SAMPLE_RATE_HZ,
             .num_samples = (int)parameter,
             .samples = audioFrame,
         };
@@ -300,6 +301,11 @@ static int open_engine(uint32_t language)
     engine = eo_newEx((int32_t)language);
     if (!engine)
         return -1;
+    if (ev_setParam(engine, PARAM_SAMPLE_RATE, SAMPLE_RATE_CODE) < 0) {
+        es_delete(engine);
+        engine = NULL;
+        return -1;
+    }
     eo_registerCallback(engine, (void *)on_message, NULL);
     if (!ev_setOutputBuffer(engine, FRAME_SAMPLES, audioFrame)) {
         es_delete(engine);

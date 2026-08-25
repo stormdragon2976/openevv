@@ -13,14 +13,16 @@ That wants a C compiler, Python, and about a quarter of an hour, most of it comp
 
 For live desktop and screen-reader speech, `make speechd` builds the native
 Speech Dispatcher output module. It streams through Speech Dispatcher's audio
-backend, supports all languages compiled into the engine, and is documented in
-`docs/speech-dispatcher.md`.
+backend at a native 22050 Hz, supports all languages compiled into the engine,
+and is documented in `docs/speech-dispatcher.md`.
 
 On Windows there is a speak window. Take `evvspeak.exe` from the latest release, type something, pick one of the eight voices, and hear it; `evv.exe` beside it is the same engine on the command line. One file each, nothing to install, and `make win` builds both from here with mingw.
 
 `eci.dll` is in the release too: the same engine exporting the names IBM published, so a program written against IBM's library can load ours instead -- a screen reader add-on, for instance. It ships in both bitnesses, in folders that say which is which: an add-on that loads the engine into the reader's own process wants the reader's bitness, and the most used one hosts the engine in a thirty-two bit process of its own whatever the reader is.
 
-`./build/evv -h` says what the options are, and `./build/evv -l` says what each of the eight voices is set to.
+`./build/evv -h` says what the options are, `-R 22050` selects the native
+high-rate output, and `./build/evv -l` says what each of the eight voices is
+set to. The command defaults to 11025 Hz for compatibility.
 
 ## What is here
 

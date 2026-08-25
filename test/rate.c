@@ -19,8 +19,9 @@
  * count. Which is the honest shape of the question: what a caller can tell is
  * whether the rate arrived, not who carried it.
  *
- * 22 kHz is asked for but not held to that: it answers 11 kHz's sample count
- * at half the duration, which is a separate fault and not this one.
+ * 22 kHz has to synthesize natively too. The same utterance should take about
+ * twice 11 kHz's sample count; exact doubling is not required because frame
+ * durations are converted to whole samples at each rate.
  *
  * Then the four numbers that describe a device, environment parameters 13 to
  * 16, each set to the value it already holds. They go into the same audio
@@ -76,6 +77,7 @@ void evv_port_finish(void);
 
 static short frame[FRAME];
 static long  said;
+static int   peak;
 
 static enum ECICallbackReturn STDCALL on_message(OldInst *h,
                                                  enum ECIMessage msg,
@@ -83,8 +85,19 @@ static enum ECICallbackReturn STDCALL on_message(OldInst *h,
 {
     (void)h;
     (void)data;
-    if (msg == eciWaveformBuffer)
+    if (msg == eciWaveformBuffer) {
+        long i;
+
         said += param;
+        for (i = 0; i < param; i++) {
+            int sample = frame[i];
+
+            if (sample < 0)
+                sample = -sample;
+            if (sample > peak)
+                peak = sample;
+        }
+    }
     return eciDataProcessed;
 }
 
@@ -107,6 +120,7 @@ static long say_once(OldInst *h)
     long was = said;
     int  i;
 
+    peak = 0;
     if (!et_addText(h, "The quick brown fox jumps over the lazy dog.")
         || !et_synthesize(h))
         return -1;
@@ -124,13 +138,16 @@ int main(void)
     static const int32_t ASK[] = { 1, 0, 1, 0, 2, 1 };
     const int rounds = (int)(sizeof ASK / sizeof ASK[0]);
     long at[3];
+    int peaks[3];
     OldInst *h;
     uint32_t langs[32];
     int n = 32;
     int r;
 
-    for (r = 0; r < 3; r++)
+    for (r = 0; r < 3; r++) {
         at[r] = 0;
+        peaks[r] = 0;
+    }
 
     evv_port_start();
     evvRunStaticInitialisers();
@@ -186,6 +203,7 @@ int main(void)
             return 1;
         }
         at[want] = got;
+        peaks[want] = peak;
     }
 
     /* The device numbers. eo_getParam answers what is in force and each is
@@ -219,11 +237,22 @@ int main(void)
                " went no further than the environment\n", at[0]);
         return 1;
     }
+    if (at[2] <= at[1] || at[2] < at[1] * 19 / 10
+        || at[2] > at[1] * 21 / 10) {
+        printf("rate: 22 kHz said %ld samples where twice 11 kHz's %ld was"
+               " expected\n", at[2], at[1]);
+        return 1;
+    }
+    if (peaks[2] < peaks[1] * 3 / 4 || peaks[2] > peaks[1] * 5 / 4) {
+        printf("rate: 22 kHz peak %d is not level with 11 kHz peak %d\n",
+               peaks[2], peaks[1]);
+        return 1;
+    }
 
     es_delete(h);
     evv_port_finish();
-    printf("rate: %d changes and %d device numbers, %ld samples at 8 kHz"
-           " and %ld at 11 kHz\n", rounds,
-           DEVICE_LAST - DEVICE_FIRST + 1, at[0], at[1]);
+    printf("rate: %d changes and %d device numbers, %ld samples at 8 kHz,"
+           " %ld at 11 kHz and %ld at 22 kHz\n", rounds,
+           DEVICE_LAST - DEVICE_FIRST + 1, at[0], at[1], at[2]);
     return 0;
 }

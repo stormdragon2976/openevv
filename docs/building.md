@@ -42,6 +42,13 @@ selection as well. Configuration and manual listening checks are in
 module and configuration; `SPEECHD_MODULEDIR`, `SPEECHD_CONFDIR`, `PREFIX`,
 and `DESTDIR` make its layout packageable.
 
+The Speech Dispatcher module requests OpenEVV's native 22050 Hz mode. The
+fixed-point damping and cosine tables for that mode are independently derived
+from the published Klatt resonator equations. `make native-tables-check`
+verifies that the committed generated tables match `tools/gen-native-tables.py`.
+The command-line synthesizer retains 11025 Hz as its default and accepts
+`-R 8000`, `-R 11025`, or `-R 22050` for explicit comparisons.
+
 ## The variables
 
 `CC` is the compiler for this machine, `cc` by default. `CC32` is the thirty-two bit one, which on this machine is the cross compiler the flake provides, `i686-unknown-linux-gnu-gcc`, and elsewhere is usually the host compiler with a flag: `make evv32 CC32="gcc -m32"`. `NM` is used by `make missing`. `OPT` is the optimisation level, `-O2`. `CFLAGS` is added to both builds after everything else, so it can override.
@@ -504,7 +511,7 @@ What it is proving is that nothing in the engine has quietly stayed global. Two 
 
 Every language module is built and spoken in the bytecode CI job, and then all eight are built into one binary and each spoken out of it. Neither wants Wine or IBM's objects -- only the comparison against IBM does -- so what that catches is a module that stops linking, or an engine change that suits one language and not another, and it requires samples rather than only a successful link.
 
-`test/hash.sh` is the check that needs nothing at all: it speaks one fixed sentence and holds the samples against a hash in `test/samples.sha256`. That does not prove the engine right -- only IBM's binary can -- but it proves it unchanged, which is what catches a careless edit, and it is what the workflow in `.github` runs on every push. The samples do not depend on the compiler: gcc 15 and clang 21 agree byte for byte, which is what an engine with no floating point in it should do.
+`test/hash.sh` is the check that needs nothing at all: it speaks one fixed sentence and holds the legacy and native 22.05 kHz outputs against hashes in `test/samples.sha256` and `test/samples-22050.sha256`. That does not prove the engine right -- only IBM's binary can do that for its original rates -- but it proves both paths unchanged under the default GCC build, which is what catches a careless edit, and it is what the workflow in `.github` runs on every push. Clang currently produces different legacy PCM on the parent branch, so neither hash is a cross-compiler equivalence claim; that pre-existing discrepancy needs separate investigation before Clang can use these hashes as release gates.
 
 ## The sixty-four bit build
 

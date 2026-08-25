@@ -16,6 +16,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include "eci_enginewrap.h"
 #include "eci_synththread.h"
 #include "evv_abi.h"
 
@@ -38,12 +39,12 @@
 #define RATE_8000   0x1f40
 #define RATE_11025  0x2b11
 #define RATE_16000  0x3e80
+#define RATE_22050  0x5622
 
 /* One line of the engine's own command language for each rate it can be put
    into. */
 static const char CMD_RATE_8000[] = "`esr0";
 static const char CMD_RATE_11025[] = "`esr1";
-static const char CMD_RATE_OTHER[] = "`esr2";
 
 /* Slots of the engine's table, by byte offset. All stdcall, all with the
    engine pushed like any other argument. */
@@ -593,9 +594,8 @@ THIS int32_t stw_checkLanguage(SynthThread *t, LangIdentifier *want)
 /* Put the engine into whichever rate it can actually work at, and stand a
    converter between it and the caller if the two do not agree.
 
-   The engine has two rates of its own. Eight and sixteen thousand it does
-   itself; anything else it does at eleven thousand and something and lets
-   the converter make up the difference. */
+   OpenEVV synthesizes eight, eleven and twenty-two thousand directly.
+   Sixteen thousand retains the original eight-kilohertz converter route. */
 THIS int32_t stw_createAudioConverter(SynthThread *t, SampleFormat *fmt)
 {
     int32_t wanted = fmt->rate;
@@ -608,6 +608,7 @@ THIS int32_t stw_createAudioConverter(SynthThread *t, SampleFormat *fmt)
     switch (fmt->rate) {
     case RATE_8000:  native = RATE_8000; break;
     case RATE_16000: native = RATE_8000; break;
+    case RATE_22050: native = RATE_22050; break;
     default:         native = RATE_11025; break;
     }
 
@@ -643,10 +644,10 @@ THIS int32_t stw_createAudioConverter(SynthThread *t, SampleFormat *fmt)
     }
 
     if (rc == OK) {
+        ew_set_sample_rate((EngineWrapper *)ST_ENGINE(t), native);
         ST_DIRECT(t) = 1;
         line = native == RATE_8000 ? CMD_RATE_8000
-             : native == RATE_11025 ? CMD_RATE_11025
-             : CMD_RATE_OTHER;
+             : CMD_RATE_11025;
         command = (EngCommand)ENG_CALL(t, ENG_COMMAND);
         rc = command(ST_ENGINE(t), line);
         ST_DIRECT(t) = 0;

@@ -163,7 +163,7 @@ def main():
         assert marks == []
         assert metadata["bits"] == 16
         assert metadata["num_channels"] == 1
-        assert metadata["sample_rate"] == 11025
+        assert metadata["sample_rate"] == 22050
         assert audio and len(audio) % 2 == 0
         directBinary = os.environ.get(
             "OPENEVV_TEST_EVV",
@@ -171,7 +171,7 @@ def main():
         )
         direct = subprocess.check_output([
             directBinary,
-            "-v", "1", "-o", "-", direct_text,
+            "-v", "1", "-R", "22050", "-o", "-", direct_text,
         ])
         assert direct[:4] == b"RIFF"
         assert audio == direct[44:], (
@@ -179,6 +179,16 @@ def main():
             "synthesis; Unicode punctuation or control annotations may have "
             f"been spoken incorrectly ({len(audio)} versus "
             f"{len(direct) - 44} PCM bytes)"
+        )
+        direct11 = subprocess.check_output([
+            directBinary,
+            "-v", "1", "-R", "11025", "-o", "-", direct_text,
+        ])[44:]
+        samples22 = struct.unpack(f"<{len(audio) // 2}h", audio)
+        samples11 = struct.unpack(f"<{len(direct11) // 2}h", direct11)
+        duplicated11 = tuple(sample for sample in samples11 for _ in range(2))
+        assert samples22 != duplicated11, (
+            "22.05 kHz PCM is only pairwise-duplicated 11.025 kHz output"
         )
 
         print("speechd: relative speech settings", flush=True)
@@ -197,6 +207,7 @@ def main():
         normalPeak = max(abs(sample) for sample in struct.unpack(
             f"<{len(audio) // 2}h", audio
         ))
+        assert normalPeak < 32767
         quietPeak = max(abs(sample) for sample in struct.unpack(
             f"<{len(quietAudio) // 2}h", quietAudio
         ))
@@ -245,10 +256,18 @@ def main():
         module.set(language="en-US")
 
         print("speechd: every advertised language and voice", flush=True)
+        module.set(volume="100")
         for name, language, _ in allVoices:
             module.set(synthesis_voice=name)
-            oneAudio, _, _, event = module.speak(samples[language])
+            oneAudio, _, _, event = module.speak(
+                samples[language] + " Six fierce fish hiss softly."
+            )
             assert event == "702 END" and oneAudio
+            oneSamples = struct.unpack(f"<{len(oneAudio) // 2}h", oneAudio)
+            assert max(oneSamples) < 32767 and min(oneSamples) > -32768, (
+                f"maximum-volume voice {name} reached PCM saturation"
+            )
+        module.set(volume="0")
         module.set(synthesis_voice="NULL")
 
         print("speechd: SSML mark", flush=True)

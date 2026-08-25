@@ -1,7 +1,8 @@
 # Speech Dispatcher
 
 OpenEVV has a native Speech Dispatcher output module for Linux. It keeps one
-engine instance alive, streams 16-bit mono 11025 Hz PCM back to Speech
+engine instance alive, natively synthesizes and streams 16-bit mono 22050 Hz
+PCM back to Speech
 Dispatcher for playback, and does not open an audio device itself.
 
 ## Build and automatic test

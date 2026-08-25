@@ -69,6 +69,7 @@ typedef delta_state DeltaThis;
 #define DL_MARKED(l)      ((l)->marked)
 #define DL_QUEUED(l)      ((l)->queued)
 #define DL_RATE(l)        ((l)->rate)
+#define DL_REQUESTED_RATE(l) ((l)->requested_rate)
 #define DL_BYTES          sizeof(DeltaLang)
 
 /* What the language record keeps of the last utterance: the synthesiser's
@@ -113,6 +114,17 @@ extern THIS int iq_addOffsetFromLast(void *self, int32_t index,
 int synthDevicePlaying(DeltaThis *d);
 int setSynthToNamedFile(DeltaThis *d, const char *name);
 int insertSynthIndex(DeltaThis *d, int32_t index);
+
+/* The original annotation rules know only `esr0 and `esr1. Keep a native
+   OpenEVV rate beside their state so new rates do not require changing every
+   language's rule data merely to reach the C synthesizer. */
+void klatt_set_sample_rate(DeltaThis *d, int32_t rate)
+{
+    DeltaLang *lang = DT_LANG(d);
+
+    if (lang)
+        DL_REQUESTED_RATE(lang) = rate;
+}
 int insertDelayedSynthIndex(DeltaThis *d, int32_t index);
 
 /* How long after the last sound the device is kept open, in the units the
@@ -812,6 +824,9 @@ int synthesize(DeltaThis *d, void *buf, int32_t isArray, int32_t *streamA,
     wasIdle = (SD_PLAYING(dev) == 0);
     SD_PLAYING(dev) = 1;
 
+    if (DL_REQUESTED_RATE(lang))
+        rate = DL_REQUESTED_RATE(lang);
+
     if (isArray != ((ParmAssignments *)DL_BUF_100(lang))->kind
         && !assignParameters(d, isArray, DL_BUF_100(lang))) {
         SD_PLAYING(dev) = 0;
@@ -946,7 +961,11 @@ int synthesize(DeltaThis *d, void *buf, int32_t isArray, int32_t *streamA,
         finish = 1;
     }
 
-    klattSetVolumeMultiplier(DL_KLATT(lang), volume);
+    /* The source waveform is distributed over twice as many samples at
+       22.05 kHz, which otherwise lowers its amplitude by about 6 dB. Restore
+       the continuous-time level so rate comparisons are not loudness-biased. */
+    klattSetVolumeMultiplier(DL_KLATT(lang),
+                             rate == 22050 ? volume * 2 : volume);
 
     if (isArray)
         rc = sendArrayParameters(d, from, to, SD_LAZY_WRITE(dev), wasIdle,

@@ -36,7 +36,7 @@ enum ECICallbackReturn {
 };
 
 /* The engine's own parameters, and a voice's. Only the few this needs. */
-enum { P_REAL_WORLD_UNITS = 8 };
+enum { P_SAMPLE_RATE = 5, P_REAL_WORLD_UNITS = 8 };
 enum { V_GENDER, V_HEAD_SIZE, V_PITCH, V_FLUCTUATION, V_ROUGHNESS,
        V_BREATHINESS, V_SPEED, V_VOLUME, V_COUNT };
 
@@ -65,16 +65,13 @@ void evvRunStaticInitialisers(void);
 void evv_port_start(void);
 void evv_port_finish(void);
 
-/* The formant voice runs at eleven thousand and twenty-five samples a second
-   and nothing here changes that. The engine's sample rate parameter belongs
-   to the concatenative voices, which this extraction does not have. */
-#define RATE  11025
 #define FRAME 2048
 
 static short  frame[FRAME];
 static short *samples;
 static size_t nsamples;
 static size_t cap;
+static int    sampleRate = 11025;
 
 static void die(const char *what)
 {
@@ -133,8 +130,8 @@ static void write_wav(FILE *f)
     put32(f, 16);
     put16(f, 1);
     put16(f, 1);
-    put32(f, RATE);
-    put32(f, RATE * 2);
+    put32(f, (unsigned long)sampleRate);
+    put32(f, (unsigned long)sampleRate * 2);
     put16(f, 2);
     put16(f, 16);
     fwrite("data", 1, 4, f);
@@ -212,6 +209,7 @@ static void usage(FILE *f)
 "  -s N      speed\n"
 "  -p N      pitch\n"
 "  -V N      volume\n"
+"  -R HZ     sample rate: 8000, 11025 or 22050\n"
 "  -r        take every number above in a person's units instead of the\n"
 "            engine's: words per minute for speed, hertz for pitch\n"
 "  -l        say what each voice is set to, and stop\n"
@@ -224,7 +222,7 @@ static void usage(FILE *f)
 int main(int argc, char **argv)
 {
     const char *out = NULL, *from = NULL;
-    int         voice = 0, real = 0, list = 0;
+    int         voice = 0, real = 0, list = 0, rateCode = 1;
     int         set[V_COUNT];
     char       *text;
     OldInst    *h;
@@ -234,7 +232,7 @@ int main(int argc, char **argv)
     for (i = 0; i < V_COUNT; i++)
         set[i] = -1;
 
-    while ((i = getopt(argc, argv, "o:f:v:s:p:V:rlh")) != -1) {
+    while ((i = getopt(argc, argv, "o:f:v:s:p:V:R:rlh")) != -1) {
         switch (i) {
         case 'o': out = optarg; break;
         case 'f': from = optarg; break;
@@ -242,6 +240,19 @@ int main(int argc, char **argv)
         case 's': set[V_SPEED] = atoi(optarg); break;
         case 'p': set[V_PITCH] = atoi(optarg); break;
         case 'V': set[V_VOLUME] = atoi(optarg); break;
+        case 'R':
+            sampleRate = atoi(optarg);
+            if (sampleRate == 8000)
+                rateCode = 0;
+            else if (sampleRate == 11025)
+                rateCode = 1;
+            else if (sampleRate == 22050)
+                rateCode = 2;
+            else {
+                fprintf(stderr, "evv: sample rate is 8000, 11025 or 22050\n");
+                return 2;
+            }
+            break;
         case 'r': real = 1; break;
         case 'l': list = 1; break;
         case 'h': usage(stdout); return 0;
@@ -313,6 +324,9 @@ int main(int argc, char **argv)
         if (h == NULL)
             die("the engine would not build an instance");
     }
+
+    if (ev_setParam(h, P_SAMPLE_RATE, rateCode) < 0)
+        die("this engine refused the sample rate");
 
     /* A person's units are a parameter of the engine, not of the voice, and
        it has to be on before a voice setting is read or written in them. */

@@ -216,8 +216,14 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/%.o,$(notdir $(SOURCES)))
 
 .PHONY: all probe rules missing install clean evv32 probe32 instances \
         interrupt landing rate inikeys stopthread speechd speechd-install \
-        speechd-test speechd-test-all
+        speechd-test speechd-test-all native-tables native-tables-check
 all: $(BUILD)/evv
+
+native-tables:
+	@python3 tools/gen-native-tables.py
+
+native-tables-check:
+	@python3 tools/gen-native-tables.py --check
 
 $(BUILD)/evv: cli/evv.c $(BUILD)/libevv$(SUF).a $(RULESTAMP)
 	@$(CC) $(ALL_CFLAGS) cli/evv.c $(BUILD)/libevv$(SUF).a -lpthread -lm -o $@
