@@ -1,6 +1,6 @@
 # What works and what does not
 
-Last measured 25 August 2026.
+Last measured 27 August 2026.
 
 ## Works
 
@@ -185,7 +185,29 @@ The audio in that comparison is not the weak half of it. A rule whose whole effe
 
 A rule of ours can also name bytes of its own, which is what a text rule needs and what nothing but IBM's objects could supply before. `lang/<tag>/rules/constants` holds them, `make constants` lays them down in the one file in a language module that no lifter writes, and startup copies that store into the arena beside the lifted ones. `docs/building.md` says how the naming was proved as against the linking.
 
-What is left in the compiler is the ergonomics rather than the reach. Every operation the machine has can be written, the rare ones through a line of the lower notation; what a person writing several hundred Polish rules would want on top of that is the language's own idioms said shorter -- an alternative as a block rather than a place and a plant, and a run of context tests as a run of tests.
+What is left in the compiler is the ergonomics rather than the reach. Every operation can be named, the rare ones through a line of the lower notation; what a person writing several hundred Polish rules would want on top of that is the language's own idioms said shorter -- an alternative as a block rather than a place and a plant, and a run of context tests as a run of tests. Naming an operation is not the same as the engine having it, which is the section below.
+
+## The machine's own reach
+
+The Delta machine was in this tree only as far as the nine languages IBM shipped ever reached into it. Its seventeen objects define 444 names, and 136 of those had no answer here, not because they were hard but because no rule calls them, so the link never asked and nothing was ever reported missing. A rule of ours can ask, and then it was missing. That is over.
+
+All 136 are now written, the last sixteen on 27 August 2026, so every name the seventeen objects define has an answer here and a rule of ours can ask for anything the machine has. The ones a rule being authored is likeliest to want came first: every arithmetic operation beyond addition, all of `test`, all of `assign`, all of `stack`, all of `pointer`, all of `optimize`, all of `for`, and every string test the machine has, the two that hold the scan where it stands, the context and stream calls a text rule reaches the spine through, and the walk over the names a field can take. `docs/remaining.md` has the list, object by object.
+
+The last sixteen were the ones no rule can reach, and they were set aside as declined before being written anyway. The largest is `vgen`, a thousand lines that writes a generate statement out, with `generate` and `vgenerate` above it and the `val_expr` chain below -- the chain `src/eci_deltamisc.c` had declined long before this work, for the reason then written at its foot. The rest are the debugger's consistency check, `merge_sync`, the program entry this engine does not want, and the two the save layer and the stack reader would use. Two of the number it all started from were the census miscounting a fastcall name rather than a gap, which `docs/remaining.md` says too.
+
+They are proved rather than argued for. `test/prims.sh` compiles one table of cases twice -- against our engine, and against IBM's own objects, which define these under plain C names -- and diffs what each call leaves behind: 52,159 calls, identical. That is the differential harness put back for the one thing the suite cannot do, since a call no sentence reaches cannot be checked by speaking.
+
+The machine it calls them on is a real one, and both sides build it the same way: `delta_new`, the command layer, the streams, the language's start rule, a sentence handed to the link and read in. Every step of that answers identically on the two sides, which is what makes them the same machine rather than merely similar machines. What is on the spine is compared without being decoded -- every code is offered to the string test and the ones that match are printed -- so a position holding the same character on both sides says so without the harness knowing what the character is.
+
+Three of the last sixteen are compared there as well. `set_saved_ptrs` is given a word variable and two pushed locations carrying the same made-up value and asked to move one of them, and `ins_rdtoks` is built the stack it wants -- a bottom marker with two pushed values over it -- and lays a token for each, which is what reaches `vins_tok` and `vins_sync`. `vgen` is given a cell built for the occasion, and what is compared is what it answers and the two marks its first pass settled on; the frame loop wants a spine with statements on it, so it is not entered. The other thirteen are read rather than compared, and `docs/remaining.md` says what each would need to be reachable at all.
+
+Not everything needs a spine, which is why the last batch went in quickly: the walk over a field's declared names, the uniqueness test and the two prefix tests all read the language's own table, and the harness prints what they answer in full rather than a landmark -- the alphabet, `undefined lower upper`, which characters could still start a name.
+
+The spine is compared as a shape: every node is asked the string test for every statement kind and every code, and the pairs that answer are what is held against the other side. That is how an insert is checked -- the four widths leave four different shapes and the two engines agree on each -- and it is worth knowing what it does not reach. The value a wide insert decodes is invisible, since the nodes it makes answer no test at all. `get_tok` leaves two nodes rather than a sentence, so a walk has little room and the walking branch of the context pair is never taken. And three of the stream calls cannot be compared at all: IBM's own `vsplit_time` faults on the only position the harness can offer it.
+
+Every one of those is written where it bites rather than left for a passing count to imply otherwise.
+
+Three things reading turned up. The immediate loads into the right pointer register ask the statement table about the *left* register's field, which is a slip in the original that cannot show, and is kept. All four `settvar` entry points are the same body: none looks at the width its name announces. And so are the two that ask whether a context may be taken, which follow the same word of the node whichever side they are named for.
 
 ## Polish
 

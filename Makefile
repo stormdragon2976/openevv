@@ -216,7 +216,7 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/%.o,$(notdir $(SOURCES)))
 
 .PHONY: all probe rules missing install clean evv32 probe32 instances \
         interrupt landing rate voices inikeys stopthread pieces speechd \
-        speechd-install speechd-test speechd-test-all
+        speechd-install speechd-test speechd-test-all prims
 all: $(BUILD)/evv
 
 $(BUILD)/evv: cli/evv.c $(BUILD)/libevv$(SUF).a $(RULESTAMP)
@@ -334,6 +334,18 @@ speechd-test-all:
 	@$(MAKE) RULES=$(RULES) \
 	   LANGS="lang/enus lang/dede lang/engb lang/eses lang/esus lang/frfr lang/frca lang/itit" \
 	   speechd-test
+
+# A machine primitive no rule calls, held against IBM's own. The suite cannot
+# see one of these: a call nothing makes cannot be reached by speaking a
+# sentence, which is why the primitives the shipped languages never use were
+# missing in the first place. `test/prims.sh' builds this and the same file
+# against IBM's objects and diffs the two.
+prims: $(BUILD)/prims
+	@$(BUILD)/prims > /dev/null && echo "built and ran $(BUILD)/prims"
+
+$(BUILD)/prims: test/prims.c $(BUILD)/libevv.a
+	@$(CC) $(ALL_CFLAGS) -DEVV_PRIMS_OURS test/prims.c $(BUILD)/libevv.a -lpthread -lm -o $@
+	@echo "built $@"
 
 $(OBJDIR)/%.o: %.c $(HEADERS)
 	@mkdir -p $(OBJDIR)
