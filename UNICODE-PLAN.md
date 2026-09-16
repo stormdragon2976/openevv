@@ -67,7 +67,7 @@ without separate authorization.
 
 | Checkpoint | State | Exit evidence |
 | --- | --- | --- |
-| 1. Repository and baseline | Ready for acceptance | Synchronized branch, this roadmap, current failure samples, and unchanged-engine baselines |
+| 1. Repository and baseline | Accepted | Synchronized branch, this roadmap, current failure samples, and unchanged-engine baselines |
 | 2. Pinned Unicode data pipeline | Not started | Licensed/checksummed sources, deterministic generator, offline regeneration/diff gate |
 | 3. Unicode algorithms | Not started | Strict decoding, NFC, grapheme/emoji algorithms, conformance, allocation/overflow/sanitizer/fuzz tests |
 | 4. Language mapping and semantic fallback | Not started | Natural supported text plus locale/name/hex fallback and required scenario tests |
@@ -160,9 +160,9 @@ SSML-shaped `<speak>日本語</speak>` input, UTF-8 and UTF-16 produced identica
 
 ### Manual acceptance
 
-Not yet requested. Checkpoint 1 ends after its commits and branch push. The
-next action is user review and explicit acceptance; checkpoint 2 must not begin
-before that acceptance.
+Accepted by the user on 2026-09-16 after commit `abe7d9a` was pushed. The next
+action is checkpoint 2 only when implementation work resumes; packaging and
+local testing infrastructure do not begin that checkpoint.
 
 ## Upstream merge history
 
